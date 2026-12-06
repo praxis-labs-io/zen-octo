@@ -19,7 +19,7 @@ gh-dash is the reference for GitHub search-query shapes and section config, not 
 Two things skip the PR and commit straight to `main`:
 
 - Genuinely trivial tweaks. A typo, a one-liner.
-- **Doc-only changes with no code.** Markdown, comments, `CLAUDE.md`, rules files. A PR for prose is ceremony.
+- **Doc-only changes with no code.** Markdown, comments, `CLAUDE.md`, rules files, specs. A PR for prose is ceremony.
 
 A tracked pre-push hook rejects pushes to `main`, so an agent commits these and Drew pushes them. Don't reach for `--no-verify`.
 
@@ -74,12 +74,14 @@ Five long-running buckets. They never complete; every ticket belongs to exactly 
 - **Website**: the public site, its copy, its SEO.
 - **Release & Distribution**: how the binary gets from `main` to a user and stays current.
 
-A body of work big enough to need milestones gets its own finite epic project, named for what it delivers, completed and closed when it ships. An epic is a Linear Project, never a tracking issue. When an epic closes, follow-ups move to the matching bucket.
+A body of work big enough to need milestones gets its own finite epic project, named for what it delivers, completed and closed when it ships. An epic that size is a Linear Project, never a tracking issue, and its follow-ups move to the matching bucket when it closes.
+
+A handful of tickets that only ship together is not that size. Those get a parent ticket in the bucket they belong to and the work as its sub-issues. Milestones are the test: needing them means a Project, not needing them means a parent ticket.
 
 ### Tickets
 
 - Every ticket gets the team, exactly one project, a priority, and a status. No orphans.
-- PR-sized scoping: 1 ticket = 1 branch = 1 PR as the rule of thumb.
+- PR-sized scoping: 1 ticket = 1 branch = 1 PR as the rule of thumb. Don't split tightly-related work that ships together; don't group independent slices.
 - Keep descriptions lean: clear title, short goal and scope. No boilerplate acceptance criteria.
 - Use Linear's generated branch name (`gitBranchName` from the MCP), never an invented one.
 - Reference the ticket id in commits and the PR title/body so Linear auto-links.
