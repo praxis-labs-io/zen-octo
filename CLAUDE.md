@@ -87,13 +87,23 @@ A body of work big enough to need milestones gets its own finite epic project, n
 
 ### Shipping
 
-Feature-complete work ships via the global `ship-feature` skill: `make all` green, push, draft PR, Codex + `/code-review`, triage with no tech debt, push then mark ready as separate actions. Manual invocation only.
+The global **`ship-feature` skill** owns the PR flow: `make all`, a headless `/code-review`, triage, and a PR opened ready for review. Cutting a release is the **`release` skill**.
 
-**This repo carries no copy of it.** A copy drifts, and nothing about a stale one reads as stale. A session that can't see the global skill should say so rather than follow a copy.
+**Neither runs on its own.** A feature looking finished is not the trigger; Drew asking to ship it is. Say the work is ready and stop there.
 
-### Specs and plans
+**This repo carries no copy of ship-feature.** A copy drifts, and nothing about a stale one reads as stale. A session that can't see the global skill should say so rather than follow a copy.
 
-Scratch, never committed. `docs/` describes only what is true today. Durable context lives in Linear project descriptions and tickets.
+**Triage leaves no tech debt.** Fix, mitigate or ignore every finding in the same PR. Suggest a ticket only for a complex or risky finding, and file it only when Drew agrees. Never leave an in-code `TODO`.
+
+A PR that resolves a GitHub issue says `Closes #N` in its body. A `ZNO-` reference never closes a GitHub issue, so check `gh issue list` before opening one.
+
+### Specs
+
+A spec for an epic in flight lives in `specs/` at the repo root, tracked. It works out the behaviour and the tickets are written from it. When the epic ships, fold what is true into `docs/`, then delete the spec. `docs/` describes only what is true today and never links into `specs/`. The epic's record is Linear and git.
+
+### Designs
+
+Designs live on the [zen-octo PR view](https://claude.ai/artifact/FwAjU5ByA5WdRbV2XZxo6R) canvas. `/design` works on that canvas, never a new artifact: read `project/canvas.json` first and keep what is there. **A board is a sketch, never the source of truth.** Build from the theme and `internal/tui/comp`, never a value copied off a board, and flag where a board asks for something they don't have.
 
 ## Architecture
 
