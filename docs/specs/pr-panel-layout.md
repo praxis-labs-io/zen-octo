@@ -14,7 +14,7 @@ Replace the four top-level tabs, the details rail and the `d` drawer with fixed 
 | --- | --- | --- |
 | [0] main | none | whatever the focused panel selects; the description by default |
 | [1] | Conversation, Reviews | the conversation stream |
-| [2] | Files, Commits | the diff stream, or one commit's diff |
+| [2] | Files, Commits | the selected file's diff, or one commit's diff |
 | [3] | Checks | the job log |
 | [4] | Merge, People, Labels | merge readiness, the merge form, staged edits |
 
@@ -24,7 +24,7 @@ No panel has more than 3 tabs.
 
 These rules are settled. A ticket implements them and doesn't reopen them.
 
-1. **[0] is a continuous stream for Conversation and for Files.** Scrolling [0] moves the selection in the panel that drives it. Selecting a row in the panel jumps [0] to that item. Files does not work this way today. `nameShownFile` resets the offset to one file (`internal/tui/prview/files.go:753`).
+1. **The conversation is a continuous stream in [0]. Files shows one file at a time.** In the conversation, scrolling [0] moves the [1] selection, and selecting a row in [1] jumps [0] to that item. Today's page already renders as one stream, and the ring already maps offsets to items (`conversation.go:58-78`). Files keeps today's one-file view (`files.go:746-779`): the tree selection picks the file, and `tab` steps to the next one from [0]. A diff stream across every file was considered and dropped, because its render cost was unmeasured and `tab` already moves between files in one key.
 2. **The description is [0]'s home.** `0` returns [0] to it. There is no outline tab, summary box or description row in the list.
 3. **`esc` steps out one layer at a time:** from [0] to the panels, then from the panels to the PR list. Clearing a selection or a log search still comes before both (`prview.go:467-477`).
 4. **`y` copies the PR link everywhere**, Commits included. Copy commit SHA is a palette command.
@@ -68,9 +68,18 @@ Keys whose meaning changes from today, for the docs and release notes:
 
 Sizes: S is about a day, M two to three days, L about a week. All sizes are estimates.
 
+#### 0. Pin today's keys (S)
+
+Depends on nothing. Do it first.
+
+- Drive every action key in `handleKey` (`prview.go:449`) through `Update`, and assert the frame and the messages it sends.
+- Tickets 1 and 14 both rewrite `handleKey`. CLAUDE.md requires behaviour pinned before a refactor, and a typecheck is not a pin.
+
+Done when every key branch in `handleKey` has a test that fails if its action breaks.
+
 #### 1. Panel shell and focus model (L)
 
-Depends on nothing. It blocks everything else.
+Depends on 0. It blocks everything else.
 
 - Replace the tab strip and rail with panels [0] to [4]. The focused panel takes the spare height.
 - Focus: `1`-`4`, `0`, `⏎` into [0], and the `esc` chain from decision 3.
@@ -122,7 +131,8 @@ Done when the list matches LazyConversation, LazyReview and LazyPending for the 
 
 Depends on 4.
 
-- [0] renders the whole conversation. Scrolling moves the [1] selection, and selecting in [1] jumps [0].
+- [0] renders the whole conversation, as today. Scrolling moves the [1] selection, and selecting in [1] jumps [0].
+- The scroll-to-row lookup reads the ring's existing offsets (`conversation.go:58-78`). The jump reuses today's jump code.
 - Jumps land the item on the top row unless it already fits whole on screen. Threads land a few lines above, per the CLAUDE.md scroll rules.
 - `{/}` walks items. `space` expands `<details>` and resolved threads, as today (`prview.go:857-899`).
 - Keep the compose split at the outermost block, and keep `showOpenedBox`/`showCaret`.
@@ -152,22 +162,17 @@ Depends on 1 and 5.
 
 Done when the frames match LazyConversation, LazyEditDescription and LazyComment.
 
-#### 8. Files diff stream with the tree following (L)
+#### 8. Files panel driving the one-file diff (M)
 
 Depends on 1.
 
-- [0] renders every file's diff as one stream. Scrolling moves the tree selection, and selecting a file jumps to it. This replaces the one-file view (`files.go:746-779`).
+- The tree in [2] picks the file [0] shows. `⏎` moves the keyboard into the diff. This keeps today's one-file view (`files.go:746-779`).
+- `tab` and `shift+tab` step files from [0], and the tree selection follows.
 - The tree shows open-thread counts per file ("1 open").
 - The footer shows "3 of 5 · 0 viewed".
-- "2 more files on GitHub" ends both the tree and the stream.
-- Keep the lexer rule: tokenise whole files, each side separately.
+- "2 more files on GitHub" ends the tree.
 
-Done when:
-
-- Frames match LazyFiles and LazyDiffFocus.
-- The render cost on the largest fixture diff is measured, and the scroll cost does not regress.
-
-Risk: render cost across every file is unmeasured. If it's too slow, render the visible files and their neighbours only, and say so in the PR.
+Done when frames match LazyFiles and LazyDiffFocus, with LazyDiffFocus showing one file rather than a stream.
 
 #### 9. Checks panel and log in [0] (M)
 
@@ -247,11 +252,11 @@ Done when:
 
 ### Order
 
-Ticket 1 goes first. After it, 3, 4, 8, 9, 11 and 12 can run in parallel. Ticket 5 follows 4, and 10 follows 8 and 9. Ticket 14 goes last, because it reads the predicates the others settle. Ticket 2 closes the epic.
+Ticket 0 goes first, then 1. After 1, 3, 4, 8, 9, 11 and 12 can run in parallel. Ticket 5 follows 4, and 10 follows 8 and 9. Ticket 14 goes last, because it reads the predicates the others settle. Ticket 2 closes the epic.
 
-The estimate is 5 L, 7 M and 2 S, about 8 to 10 weeks serial.
+The estimate is 4 L, 8 M and 3 S, about 7 to 9 weeks serial.
 
-The riskiest are 5 and 8, where the CLAUDE.md scroll and render traps apply. Spike 8's render cost before committing to its design.
+The riskiest is 5, where the CLAUDE.md scroll traps apply. It builds on rendering and offsets that exist today, so it needs no spike.
 
 ## Open questions
 
@@ -263,6 +268,7 @@ The palette questions are from [command-palette.md](command-palette.md) section 
 4. Should the palette keep a "recent" group? The spec resets on every open, like zen-linear.
 5. Which extra palette-only commands are worth adding? Candidates: Copy branch name, and open the commit, file or check in the browser.
 6. The LazyPalette board shows the key sequence `4 ] ⏎` for Request reviewers. The spec says the palette shows only keys that work from where it opened. Recommended: the spec, and fix the board.
+7. Should the panel layout ship behind a config switch, such as `layout: panels`, until ticket 2? That lets each ticket merge to `main` while today's view stays the default, and ticket 2 deletes the switch and the old layout together. It is a temporary second path, against the no-shims rule. Recommended: yes, given the epic's length.
 
 ## Linear
 
